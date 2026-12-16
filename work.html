@@ -14,27 +14,7 @@
   <meta property="og:url" content="https://maggiebellucci.com/work.html">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/site.css?v=28">
-  <link rel="stylesheet" href="css/projects.css?v=26">
   <style>
-    /* Arranca en Lista (4 cuadrados, dos y dos); Carrusel muestra el anillo 3D */
-    .work__head h1 { font-size: max(24px, calc(40 * var(--u))); }
-    body.is-orbit .work__head h1 { display: none; }
-    body.is-orbit .work__head .controls { border-top: 0; margin-top: 0; padding-top: 0; }
-    .wgrid { padding: var(--sp-l) var(--gutter) calc(var(--sp-l) * 1.5); display: grid; grid-template-columns: repeat(2, minmax(0, calc(640 * var(--u)))); gap: var(--sp-l) var(--sp-m); }
-    .wgrid[hidden], .orbit[hidden] { display: none; }
-    .wcard { display: block; color: var(--navy); }
-    .wcard__img { position: relative; overflow: hidden; aspect-ratio: 1 / 1; background: var(--navy); }
-    .wcard__img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .8s cubic-bezier(.2,.7,.1,1), filter .4s; }
-    .wcard.top img { object-position: top; }
-    a.wcard:hover .wcard__img img { transform: scale(1.03); filter: brightness(1.1) saturate(1.05); }
-    a.wcard:hover .wcard__img::after { opacity: 1; transform: none; }
-    .wcard__cap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: var(--sp-s); }
-    .wcard__cap b { font-family: var(--serif); font-weight: 500; font-size: max(18px, calc(28 * var(--u))); transition: color .3s; }
-    .wcard__cap small { font-size: max(10px, calc(12 * var(--u))); letter-spacing: .14em; text-transform: uppercase; color: var(--olive); transition: color .3s; }
-    a.wcard:hover .wcard__cap b, a.wcard:hover .wcard__cap small { color: var(--wine); }
-    .wcard.soon .wcard__img img { filter: saturate(.6) brightness(.85); }
-    @media (max-width: 700px) { .wgrid { gap: var(--sp-m) var(--sp-s); } .wcard__cap { flex-direction: column; gap: 4px; } }
-
     /* Solo los 4 colores de la paleta. Fondo: degradé oliva → rosa + grilla de puntitos muy sutil */
     .orbit { position: relative; height: 420vh; }
     .orbit__sticky {
@@ -51,6 +31,9 @@
     .scene.is-drag { cursor: grabbing; }
     .world { position: absolute; left: 50%; top: 47%; transform-style: preserve-3d; }
     .ask { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; font-family: var(--serif); font-weight: 400; font-size: clamp(34px, 5vw, 84px); line-height: 1; color: var(--navy); pointer-events: none; }
+    /* Cada letra cambia sola: rosa cuando pasa una tarjeta oscura por detrás, violeta sobre el fondo claro */
+    .ask span { transition: color .35s; }
+    .ask span.on-dark { color: var(--pink); }
     .ring { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
 
     /* Tarjeta curva: franjas sobre un cilindro; las de atrás muestran la imagen oscurecida */
@@ -80,19 +63,7 @@
 </head>
 <body>
   <header class="hd" data-label="Trabajos" data-nav="about"></header>
-  <section class="films__head work__head">
-    <h1>¿Qué querés ver?</h1>
-    <div class="controls">
-      <div class="seg">
-        <button data-view="orbit">Carrusel</button>
-        <button class="is-on" data-view="list">Lista</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="wgrid" id="wgrid"></section>
-
-  <section class="orbit" id="orbit" hidden>
+  <section class="orbit" id="orbit">
     <div class="orbit__sticky">
       <div class="scene" id="scene">
         <div class="world">
@@ -117,17 +88,6 @@
     const scene = document.getElementById('scene');
     const ring = document.getElementById('ring');
     let R, W, H;
-
-    // Vista Lista: 4 cuadrados, dos y dos
-    const wgrid = document.getElementById('wgrid');
-    CARDS.forEach(c => {
-      const el = document.createElement(c.href ? 'a' : 'div');
-      el.className = 'wcard' + (c.top ? ' top' : '') + (c.href ? '' : ' soon');
-      if (c.href) el.href = c.href;
-      el.innerHTML = `<div class="wcard__img${c.href ? ' has-ver' : ''}"><img src="${c.img}" alt="${c.title}"></div>
-        <p class="wcard__cap"><b>${c.title}</b><small>${c.tag}</small></p>`;
-      wgrid.append(el);
-    });
 
     const cards = CARDS.map((c, i) => {
       const el = document.createElement('div');
@@ -223,6 +183,14 @@
           f.style.backgroundPosition = `${-ox - s * strip}px ${-oy}px`;
           b.style.backgroundPosition = `${-ox - (SLICES - 1 - s) * strip}px ${-oy}px`;
         }
+        // Mapa chico de luminosidad de lo que se ve de la imagen, para el color del título
+        const gw = 32, gh = 20, cv = document.createElement('canvas');
+        cv.width = gw; cv.height = gh;
+        const ctx = cv.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, ox / k, oy / k, W / k, H / k, 0, 0, gw, gh);
+        const px = ctx.getImageData(0, 0, gw, gh).data, lum = new Float32Array(gw * gh);
+        for (let p = 0; p < lum.length; p++) lum[p] = (0.2126 * px[p * 4] + 0.7152 * px[p * 4 + 1] + 0.0722 * px[p * 4 + 2]) / 255;
+        el._lum = { lum, gw, gh };
       };
       img.src = c.img;
     }
@@ -231,7 +199,6 @@
     let target = 0, current = 0, drag = 0, idle = 0, last = performance.now(), down = null;
     const range = () => orbit.offsetHeight - innerHeight;
     function readScroll() {
-      if (orbit.hidden) return;
       const p = Math.min(1, Math.max(0, -orbit.getBoundingClientRect().top / range()));
       target = -p * 360;
     }
@@ -239,7 +206,6 @@
     addEventListener('resize', () => { layout(); readScroll(); });
 
     function frame(now) {
-      if (orbit.hidden) { running = false; return; }
       const dt = Math.min(64, now - last); last = now;
       if (!down) idle -= dt * 0.004;
       current += (target + drag + idle - current) * 0.08;
@@ -248,7 +214,38 @@
         const y = [-0.75, 0, 0.3, -0.75][i] * (innerWidth < 700 ? 60 : H * 0.35);
         el.style.transform = `rotateY(${i * 90}deg) translateY(${y}px)`;
       });
+      if (++tick % 4 === 0) tint();
       requestAnimationFrame(frame);
+    }
+
+    // Título: cada letra mira qué tiene detrás. Tarjeta oscura (o canto violeta) → rosa; fondo claro → violeta.
+    const ask = document.querySelector('.ask');
+    ask.innerHTML = [...ask.textContent].map(ch => `<span>${ch}</span>`).join('');
+    const letters = [...ask.children];
+    let tick = 0;
+    function shadeAt(x, y) {
+      const hit = document.elementsFromPoint(x, y).find(n => n.tagName === 'I' && n.closest('.oc'));
+      if (!hit) return 1;                                  // fondo claro del sitio
+      if (hit.classList.contains('cap')) return 0.15;      // cantos violeta
+      const card = hit.closest('.oc'), m = card._lum;
+      if (!m) return 0.2;
+      const list = [...card.querySelectorAll('i:not(.cap)')], k = list.indexOf(hit);
+      const s = k >> 1, isBack = k % 2 === 1;
+      const r = hit.getBoundingClientRect();
+      const fx = Math.min(1, Math.max(0, (x - r.left) / r.width)), fy = Math.min(1, Math.max(0, (y - r.top) / r.height));
+      const u = ((isBack ? SLICES - 1 - s : s) + fx) / SLICES;
+      const v = m.lum[Math.min(m.gh - 1, fy * m.gh | 0) * m.gw + Math.min(m.gw - 1, u * m.gw | 0)];
+      return isBack ? v * 0.7 : v;                         // las caras de atrás están oscurecidas
+    }
+    function tint() {
+      for (const l of letters) {
+        if (l.textContent === ' ') continue;
+        const r = l.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        // Promedio de tres puntos a lo alto de la letra
+        const v = (shadeAt(x, r.top + r.height * 0.3) + shadeAt(x, r.top + r.height * 0.55) + shadeAt(x, r.top + r.height * 0.8)) / 3;
+        l.classList.toggle('on-dark', v < 0.42);
+      }
     }
 
     // Arrastrar gira el anillo; un click sin arrastre entra a la sección
@@ -278,24 +275,10 @@
     // Si el celular se queda con el gesto para scrollear, se suelta sin hacer click
     scene.addEventListener('pointercancel', () => { scene.classList.remove('is-drag'); down = null; });
 
-    // Selector Lista / Carrusel. Se guarda en la dirección (#carrusel) para que "atrás" vuelva a la misma vista.
-    let running = false;
-    function setView(view) {
-      const isOrbit = view === 'orbit';
-      document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('is-on', b.dataset.view === view));
-      document.body.classList.toggle('is-orbit', isOrbit);
-      orbit.hidden = !isOrbit;
-      wgrid.hidden = isOrbit;
-      history.replaceState(null, '', isOrbit ? '#carrusel' : location.pathname + location.search);
-      if (isOrbit) {
-        layout();
-        readScroll();
-        current = target;
-        if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
-      }
-    }
-    document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
-    setView(location.hash === '#carrusel' ? 'orbit' : 'list');
+    layout();
+    readScroll();
+    current = target;
+    requestAnimationFrame(frame);
   </script>
 </body>
 </html>
