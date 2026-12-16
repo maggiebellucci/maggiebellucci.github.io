@@ -25,7 +25,7 @@ const FILMS = [
     desc: 'Pieza vertical para stories de un proyecto en pozo. Todo lo que aparece en el video fue creado a partir de renders: ninguno de los espacios existe todavía.\n\nEl objetivo es contar una historia que permita anticipar la experiencia de habitar el edificio y transmitir lo que se sentiría vivir allí, antes de que esté construido.' },
   { id: 'modo-serena', src: 'media/modo-serena.mp4', title: 'Modo Serena - Serena Arredondo', cat: 'realestate', ar: '9/16',
     desc: 'Pieza para Serena Arredondo, un proyecto en pozo. El concepto parte de una idea simple: activar el "modo Serena".\n\nA través de notificaciones en el celular, el video cuenta lo que va sucediendo en la vida de una persona dentro y alrededor del edificio, y transmite cómo sería el día a día de quienes lo habiten.' },
-  { id: 'mirabilia', src: 'assets/v/mirabilia.mp4', poster: 'assets/posters/mirabilia.jpg', title: 'Mirabilia Hype - Nota Infobae', cat: 'realestate', ar: '800/585',
+  { id: 'mirabilia', src: 'assets/v/mirabilia.mp4?v=2', poster: 'assets/posters/mirabilia.jpg?v=2', title: 'Mirabilia Hype - Nota Infobae', cat: 'realestate', ar: '4/3',
     link: ['Ver nota en Infobae', 'https://www.infobae.com/inhouse/2026/09/23/el-barrio-que-le-pisa-los-talones-a-palermo-y-todavia-hoy-cuesta-20-menos/'],
     desc: 'Pieza realizada para acompañar una nota de Infobae que promociona Mirabilia, un proyecto en pozo ubicado en un barrio en pleno crecimiento.\n\nNada de lo que se ve en el video existe todavía, pero va a existir. A través de transiciones, la pieza recorre lo que el edificio va a ofrecer y anticipa sus espacios y su escala.' },
 ].map(f => ({ ...NOA, poster: `media/posters/${f.id}.jpg`, desc: '', ...f }));
